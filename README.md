@@ -12,13 +12,17 @@
 
 ## 安装与更新
 
-支持 **Android TV 7.0（API 24）及以上**。将聚幕 TV 的 APK 传到电视安装，或在电脑已通过 ADB 连接电视后执行以下命令。把示例文件名替换为实际的 APK 文件名。
+支持 **Android TV 7.0（API 24）及以上**。从 Releases 下载 `JumuTV-v版本号.apk`，传到电视安装，或在电脑已通过 ADB 连接电视后执行以下命令。把示例文件名替换为实际的 APK 文件名。 [GitHub Releases](https://github.com/myucxy/jumu-tv/releases)
 
 ```powershell
-adb install -r .\JumuTV-0.4.6-dev.apk
+adb install -r .\JumuTV-v0.4.7.apk
 ```
 
 安装后，在电视的应用列表中打开「聚幕 TV」。使用相同签名的 APK 覆盖安装，可保留片源、收藏、历史和代理设置。
+
+### 应用内更新
+
+打开左上角的下拉菜单，选择「检查更新」。发现 GitHub Releases 上有新版时，选择「下载安装」。APK 校验通过后，按电视系统提示授权并确认安装。早期手动安装的开发版使用调试签名，第一次更换为 GitHub 正式版需要卸载旧版，卸载会清除旧版的本机数据。
 
 ## 使用说明
 

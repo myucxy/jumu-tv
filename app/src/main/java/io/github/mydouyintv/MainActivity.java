@@ -53,6 +53,7 @@ import java.util.function.IntConsumer;
 
 public final class MainActivity extends Activity {
     private static final int PICK_MEDIA = 1;
+    private static final int ALLOW_UPDATE_INSTALL = 2;
     private final ExecutorService network = Executors.newFixedThreadPool(3);
     private final SourceClient sourceClient = new SourceClient();
     private final Bilibili bilibili = new Bilibili();
@@ -64,6 +65,7 @@ public final class MainActivity extends Activity {
     private MediaStore store;
     private ProviderBridge bridge;
     private TvPlayer player;
+    private TvUpdater updater;
     private LinearLayout page;
     private LinearLayout navigation;
     private TextView brandButton;
@@ -84,7 +86,9 @@ public final class MainActivity extends Activity {
         ui = new TvUi(this);
         store = new MediaStore(this);
         bridge = new ProviderBridge(this);
+        updater = new TvUpdater(this, ALLOW_UPDATE_INSTALL);
         showDouyin("feed", "", 0);
+        updater.checkInBackground();
     }
 
     private LinearLayout layout(int orientation) {
@@ -169,6 +173,10 @@ public final class MainActivity extends Activity {
             item.setFocusableInTouchMode(true);
             if (mode == selected) selectedItem = item;
         }
+        addModeOption(choices, updater.menuTitle(), "更", ui.accent, false, () -> {
+            menu.dismiss();
+            updater.checkFromMenu();
+        }).setFocusableInTouchMode(true);
         menu.setOnDismissListener(anchor::requestFocusFromTouch);
         menu.showAsDropDown(anchor, 0, ui.dp(5));
         if (selectedItem != null) selectedItem.post(selectedItem::requestFocus);
@@ -1257,6 +1265,10 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == ALLOW_UPDATE_INSTALL) {
+            updater.onInstallSettingsReturn();
+            return;
+        }
         if (requestCode != PICK_MEDIA || resultCode != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
         try {
@@ -1530,6 +1542,7 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy() {
         releaseScreen();
         requestVersion++;
+        updater.close();
         bridge.close();
         covers.close();
         network.shutdownNow();

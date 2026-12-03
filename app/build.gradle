@@ -2,6 +2,8 @@ plugins {
     id 'com.android.application' version '8.12.0'
 }
 
+def releaseVersion = providers.gradleProperty('jumuVersion')
+
 android {
     namespace 'io.github.mydouyintv'
     compileSdk 36
@@ -11,8 +13,19 @@ android {
         applicationId 'io.github.mydouyintv'
         minSdk 24
         targetSdk 34
-        versionCode 10
+        versionCode 11
         versionName '0.4.6-dev'
+        if (releaseVersion.isPresent()) {
+            def version = releaseVersion.get()
+            if (!(version ==~ /(?:0|[1-9][0-9]{0,2})\.(?:0|[1-9][0-9]{0,2})\.(?:0|[1-9][0-9]{0,2})/)) {
+                throw new GradleException('jumuVersion must be a numeric major.minor.patch version')
+            }
+            def parts = version.tokenize('.').collect { Integer.parseInt(it) }
+            int code = parts[0] * 1_000_000 + parts[1] * 1_000 + parts[2]
+            if (code <= 11) throw new GradleException('The release versionCode must exceed the development build')
+            versionCode code
+            versionName version
+        }
     }
 
     compileOptions {
@@ -28,6 +41,7 @@ android {
 }
 
 dependencies {
+    implementation 'androidx.core:core:1.8.0'
     implementation 'androidx.media3:media3-exoplayer:1.8.1'
     implementation 'androidx.media3:media3-exoplayer-hls:1.8.1'
     implementation 'androidx.media3:media3-exoplayer-dash:1.8.1'

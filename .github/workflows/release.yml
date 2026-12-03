@@ -1,0 +1,150 @@
+name: Android TV release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Build-only verification version (e.g. 0.4.7)'
+        required: true
+        type: string
+        default: '0.4.7'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-tv-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    env:
+      NDK_VERSION: '28.2.13676358'
+      GRADLE_VERSION: '8.14.3'
+      GOTOOLCHAIN: local
+    steps:
+      - name: Validate version
+        id: version
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag="v$REQUESTED_VERSION"
+          fi
+          if [[ ! "$tag" =~ ^v(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$ ]]; then
+            echo 'Expected a version tag vMAJOR.MINOR.PATCH (for example v0.4.7).' >&2
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@f2beeb24e141e01a676f977032f5a29d81c9e27e # v5.1.0
+        with:
+          distribution: temurin
+          java-version: '17.0.17+10'
+
+      - name: Set up Android SDK, Go and Gradle
+        run: |
+          sdkmanager 'platforms;android-36' 'build-tools;35.0.0' "ndk;$NDK_VERSION"
+
+          go_archive=go1.27.3.linux-amd64.tar.gz
+          curl --fail --silent --show-error --location --retry 3 "https://dl.google.com/go/$go_archive" -o "$RUNNER_TEMP/$go_archive"
+          echo "65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40  $RUNNER_TEMP/$go_archive" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/$go_archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/go/bin" >> "$GITHUB_PATH"
+
+          gradle_archive="gradle-$GRADLE_VERSION-bin.zip"
+          curl --fail --silent --show-error --location --retry 3 "https://downloads.gradle.org/distributions/$gradle_archive" -o "$RUNNER_TEMP/$gradle_archive"
+          echo "bd71102213493060956ec229d946beee57158dbd89d0e62b91bca0fa2c5f3531  $RUNNER_TEMP/$gradle_archive" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/$gradle_archive" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-$GRADLE_VERSION/bin" >> "$GITHUB_PATH"
+
+      - name: Test Go and build Android bridges
+        working-directory: backend
+        run: |
+          go version
+          go test ./...
+          ndk="$ANDROID_HOME/ndk/$NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          while read -r abi arch triple; do
+            output="../app/build/tvbridge/$abi"
+            mkdir -p "$output"
+            GOOS=android GOARCH="$arch" CGO_ENABLED=1 CC="$ndk/$triple-clang" \
+              go build -trimpath -buildmode=pie -ldflags '-s -w' -o "$output/libtvbridge.so" ./cmd/tvbridge
+          done <<'ABIS'
+          armeabi-v7a arm armv7a-linux-androideabi24
+          arm64-v8a arm64 aarch64-linux-android24
+          x86 386 i686-linux-android24
+          x86_64 amd64 x86_64-linux-android24
+          ABIS
+
+      - name: Build and test Android app
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: gradle --no-daemon --console=plain "-PjumuVersion=$VERSION" :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease
+
+      - name: Sign and verify APK
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          SIGNING_STORE: ${{ secrets.JUMU_ANDROID_KEYSTORE }}
+          SIGNING_PASSWORD: ${{ secrets.JUMU_ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [[ -z "$SIGNING_STORE" || -z "$SIGNING_PASSWORD" ]]; then
+            echo 'Configure the Jumu TV Android signing secrets before building a release.' >&2
+            exit 1
+          fi
+          store=$(mktemp "$RUNNER_TEMP/jumu-release.XXXXXX")
+          trap 'rm -f "$store"' EXIT
+          printf '%s' "$SIGNING_STORE" | base64 --decode > "$store"
+          mkdir -p dist
+          apk="JumuTV-$TAG.apk"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" sign --ks "$store" --ks-type PKCS12 --ks-key-alias jumu-tv \
+            --ks-pass env:SIGNING_PASSWORD --key-pass env:SIGNING_PASSWORD --v4-signing-enabled false \
+            --out "dist/$apk" app/build/outputs/apk/release/app-release-unsigned.apk
+          "$tools/apksigner" verify --verbose "dist/$apk"
+          "$tools/aapt" dump badging "dist/$apk" | grep -F "versionName='${TAG#v}'"
+          for abi in armeabi-v7a arm64-v8a x86 x86_64; do
+            unzip -p "dist/$apk" "lib/$abi/libtvbridge.so" > /dev/null
+          done
+          (cd dist && sha256sum "$apk" > SHA256SUMS)
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: jumu-tv-${{ steps.version.outputs.tag }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: jumu-tv-${{ needs.build.outputs.tag }}
+          path: dist
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          (cd dist && sha256sum --check SHA256SUMS)
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "聚幕 TV $TAG" \
+            "dist/JumuTV-$TAG.apk" dist/SHA256SUMS
