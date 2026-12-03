@@ -58,7 +58,19 @@ jobs:
 
       - name: Set up Android SDK, Go and Gradle
         run: |
-          sdkmanager 'platforms;android-36' 'build-tools;35.0.0' "ndk;$NDK_VERSION"
+          sdk_archive=commandlinetools-linux-14742923_latest.zip
+          curl --fail --silent --show-error --location --retry 3 "https://dl.google.com/android/repository/$sdk_archive" -o "$RUNNER_TEMP/$sdk_archive"
+          echo "48833c34b761c10cb20bcd16582129395d121b27  $RUNNER_TEMP/$sdk_archive" | sha1sum --check
+          unzip -q "$RUNNER_TEMP/$sdk_archive" -d "$RUNNER_TEMP/android-cli"
+          export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          mv "$RUNNER_TEMP/android-cli/cmdline-tools" "$ANDROID_HOME/cmdline-tools/20.0"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/20.0/bin/sdkmanager"
+          "$sdkmanager" --licenses < <(yes) > /dev/null
+          "$sdkmanager" 'platforms;android-36' 'build-tools;35.0.0' "ndk;$NDK_VERSION"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
 
           go_archive=go1.27.3.linux-amd64.tar.gz
           curl --fail --silent --show-error --location --retry 3 "https://dl.google.com/go/$go_archive" -o "$RUNNER_TEMP/$go_archive"
