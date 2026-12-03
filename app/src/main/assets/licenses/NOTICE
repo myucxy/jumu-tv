@@ -1,0 +1,19 @@
+聚幕 TV / Jumu TV
+Android TV port of MyDouyin
+
+This product includes software from MyDouyin.
+Copyright 2026 margbug01
+Source: https://github.com/margbug01/MyDouyin
+Upstream version: v0.2.65 (00826269dc9a0f919cdc2fad67a5e70fdea1fb8f)
+License: Apache License, Version 2.0 (see LICENSE)
+
+The port reuses MyDouyin platform clients and media handling in backend/internal.
+Changes for Android TV include the Go process bridge, the Android TV interface,
+remote navigation, the Media3 player, local media source import and storage,
+bridge-specific codec and proxy support, and parsing of progressive YouTube
+formats that carry both audio and video. The Go module files were adjusted for
+the libraries needed by the port.
+
+The inherited Douyin signing package credits Evil0ctal/Douyin_TikTok_Download_API.
+The inherited Hongguo signing code credits margbug01/openhongguo. See
+THIRD_PARTY_NOTICES.md for the source and license details.
