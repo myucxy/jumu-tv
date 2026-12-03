@@ -40,9 +40,29 @@ adb install -r .\JumuTV-0.4.6-dev.apk
 
 进入「影视库」→「添加链接」，可导入 HTTP(S) 媒体直链、M3U/M3U8 或兼容的 JSON 目录。通过「打开文件」可选择本地媒体或列表。影视库的影片、订阅和直播源由使用者自行添加。
 
-## 来源与开源许可
+## 原项目与致谢
 
-感谢 **margbug01** 和 MyDouyin 的贡献者。聚幕 TV 基于 **MyDouyin `v0.2.65`**，采用 **Apache License 2.0**，保留上游版权声明 `Copyright 2026 margbug01`。第三方组件适用各自的许可证。 [MyDouyin 原项目](https://github.com/margbug01/MyDouyin) · [原版文档与致谢](https://github.com/margbug01/MyDouyin/blob/00826269dc9a0f919cdc2fad67a5e70fdea1fb8f/README.md) · [许可证全文](LICENSE) · [NOTICE](app/src/main/assets/licenses/NOTICE) · [第三方许可](app/src/main/assets/licenses/THIRD_PARTY_NOTICES.md)
+感谢 **margbug01** 和 MyDouyin 的贡献者。聚幕 TV 基于 **MyDouyin `v0.2.65`**（提交 `00826269dc9a0f919cdc2fad67a5e70fdea1fb8f`）。桌面版的七种模式、界面截图和使用说明见原版文档。 [MyDouyin 原项目](https://github.com/margbug01/MyDouyin) · [v0.2.65 发布页](https://github.com/margbug01/MyDouyin/releases/tag/v0.2.65) · [上游源码](https://github.com/margbug01/MyDouyin/tree/00826269dc9a0f919cdc2fad67a5e70fdea1fb8f) · [原版中文说明](https://github.com/margbug01/MyDouyin/blob/00826269dc9a0f919cdc2fad67a5e70fdea1fb8f/README.md) · [English README](https://github.com/margbug01/MyDouyin/blob/00826269dc9a0f919cdc2fad67a5e70fdea1fb8f/README.en.md) · [原版更新日志](https://github.com/margbug01/MyDouyin/blob/00826269dc9a0f919cdc2fad67a5e70fdea1fb8f/CHANGELOG.md) · [原版性能记录](https://github.com/margbug01/MyDouyin/blob/00826269dc9a0f919cdc2fad67a5e70fdea1fb8f/PERFORMANCE.md)
+
+### MyDouyin 原版致谢
+
+- **MyGo** 为桌面版提供 Go 跨平台原生界面、系统原生视频播放和签名增量更新。 [egoist/mygo](https://github.com/egoist/mygo)
+- **openhongguo** 为红果短剧模式提供 Go SDK。感谢 J3n5en 的上游修复和 margbug01 维护的分支。 [beilunyang/openhongguo](https://github.com/beilunyang/openhongguo) · [J3n5en/openhongguo](https://github.com/J3n5en/openhongguo) · [margbug01/openhongguo](https://github.com/margbug01/openhongguo/tree/cb2a78aaa519)
+- **purego** 让 Go 程序可以直接调用系统原生动态库。 [ebitengine/purego](https://github.com/ebitengine/purego)
+- **h265** 提供纯 Go 的 HEVC / HEIC 解码，供桌面版显示红果短剧封面。 [gen2brain/h265](https://github.com/gen2brain/h265)
+- **FongMi/TV** 是原版 MyTV 订阅解密和 T4 接口的兼容参照。 [FongMi/TV](https://github.com/FongMi/TV)
+- **alist-tvbox** 将网盘和插件源统一为 T4 接口，供原版 MyTV 对接阿里、夸克和 115 网盘。 [power721/alist-tvbox](https://github.com/power721/alist-tvbox)
+- **xiugou-tv** 是原版 MyTV 可选安卓源引擎的上游，采用 GPL-3.0，用于运行 `type 3` 站点。 [qfw66/xiugou-tv](https://github.com/qfw66/xiugou-tv)
+- **LINUX DO** 是 MyDouyin 原版列出的社区友链。 [LINUX DO](https://linux.do)
+
+### 源码引用与 TV 版依赖
+
+- MyDouyin 源码注明，抖音签名代码沿用来自 **Douyin_TikTok_Download_API** 的实现。 [Evil0ctal/Douyin_TikTok_Download_API](https://github.com/Evil0ctal/Douyin_TikTok_Download_API)
+- TV 版使用 **AndroidX Media3** 播放媒体，使用 **ZXing** 生成授权二维码。 [AndroidX Media3](https://github.com/androidx/media) · [ZXing](https://github.com/zxing/zxing)
+
+## 开源许可
+
+聚幕 TV 采用 **Apache License 2.0**，保留上游版权声明 `Copyright 2026 margbug01`。第三方组件适用各自的许可证。 [许可证全文](LICENSE) · [MyDouyin 原始许可证](https://github.com/margbug01/MyDouyin/blob/00826269dc9a0f919cdc2fad67a5e70fdea1fb8f/LICENSE) · [NOTICE](app/src/main/assets/licenses/NOTICE) · [第三方许可](app/src/main/assets/licenses/THIRD_PARTY_NOTICES.md)
 
 ## 使用声明
 
